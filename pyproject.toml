@@ -1,0 +1,38 @@
+[project]
+name = "deskfund"
+version = "0.1.0"
+description = "An AI research desk that runs a paper portfolio: 64 tested finance skills, cooperating agents, SQLite journal, walk-forward backtest. Research and education only."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "uvicorn>=0.55.0",
+    "yfinance>=1.8.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[project.scripts]
+deskfund = "deskfund.cli:main"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E741", "SIM108"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

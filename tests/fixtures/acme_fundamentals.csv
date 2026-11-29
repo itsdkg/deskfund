@@ -1,0 +1,4 @@
+date,revenue,gross_profit,operating_income,ebit,ebitda,net_income,eps,interest_expense,total_assets,total_liabilities,current_assets,current_liabilities,equity,long_term_debt,total_debt,cash,retained_earnings,shares,operating_cash_flow,capex,free_cash_flow,dividends_paid
+2022-12-31,900,351,126,126,170,81,0.81,10,1900,1000,550,400,900,320,420,90,420,100,110,-30,80,-16
+2023-12-31,1000,400,150,150,200,100,1.0,10,2000,1000,600,400,1000,300,400,100,500,100,130,-30,100,-20
+2024-12-31,1100,462,176,176,230,120,1.2,11,2200,1000,700,400,1200,280,380,180,600,100,160,-40,120,-24

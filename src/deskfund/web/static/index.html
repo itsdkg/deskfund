@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deskfund desk</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5d6670; --line: #e2e5e9;
+  --accent: #2f6fdb; --good: #1d8a5a; --bad: #c0392b; --warn: #b7791f;
+  --s1: #2f6fdb; --s2: #e07b39; --s3: #7a8794; --s4: #1d8a5a; --s5: #8e5bd6; --s6: #c9a227; --s7: #d1477a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --panel: #1a1e24; --ink: #e6e9ed; --muted: #9aa4ae; --line: #2b313a;
+    --accent: #6ea0ff; --good: #4cc38a; --bad: #ff7a6b; --warn: #e0b050;
+    --s1: #6ea0ff; --s2: #f0a060; --s3: #9aa4ae; --s4: #4cc38a; --s5: #b48cf0; --s6: #e0c050; --s7: #f07aa0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 18px 24px 10px; display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 8px; }
+.disclaimer { font-size: 12px; color: var(--warn); border: 1px solid var(--warn); padding: 3px 8px; border-radius: 4px; }
+main { padding: 0 24px 32px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+.kpis { grid-column: span 12; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.kpi .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .l { color: var(--muted); font-size: 12px; }
+.w4 { grid-column: span 4; } .w5 { grid-column: span 5; } .w7 { grid-column: span 7; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
+@media (max-width: 900px) { .w4, .w5, .w7, .w8 { grid-column: span 12; } main, header { padding-left: 16px; padding-right: 16px; } }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; }
+.scroll { max-height: 360px; overflow: auto; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); }
+.thesis { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.thesis b { font-size: 14px; }
+.thesis p { margin: 4px 0 0; color: var(--ink); }
+.thesis .llm { color: var(--muted); font-style: italic; }
+select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+.chartbox { position: relative; height: 280px; }
+.muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>deskfund <span id="runinfo">loading</span></h1>
+  <div class="disclaimer">For research and education. Not investment advice. Paper portfolio only.</div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card w8">
+    <h2>Walk-forward backtest <select id="btsel"></select></h2>
+    <div class="chartbox"><canvas id="btchart"></canvas></div>
+    <div class="scroll" style="max-height:none;margin-top:10px"><table id="bttable"></table></div>
+    <p class="muted" id="btnote" style="font-size:12px;margin:8px 0 0"></p>
+  </section>
+
+  <section class="card w4">
+    <h2>Paper book</h2>
+    <div class="chartbox" style="height:200px"><canvas id="alloc"></canvas></div>
+    <table id="holdings"></table>
+  </section>
+
+  <section class="card w7">
+    <h2>Analyst theses</h2>
+    <div class="scroll" id="theses"></div>
+  </section>
+
+  <section class="card w5">
+    <h2>Decision journal</h2>
+    <div class="scroll"><table id="decisions"></table></div>
+  </section>
+
+  <section class="card w12">
+    <h2>Skill outputs <select id="tsel"></select></h2>
+    <div class="scroll"><table id="skills"></table></div>
+  </section>
+</main>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = (x, d = 1) => x == null ? "–" : (x * 100).toFixed(d) + "%";
+const money = x => x == null ? "–" : "$" + x.toLocaleString(undefined, {maximumFractionDigits: 0});
+const num = (x, d = 2) => x == null ? "–" : Number(x).toFixed(d);
+const cls = x => x == null ? "" : x > 0 ? "pos" : x < 0 ? "neg" : "";
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+async function get(u) { const r = await fetch(u); return r.ok ? r.json() : null; }
+Chart.defaults.color = css("--muted");
+Chart.defaults.borderColor = css("--line");
+Chart.defaults.font.family = "system-ui, sans-serif";
+let btChart, allocChart, skillRows = [];
+
+function kpis(p, j) {
+  const ret = p && p.initial ? p.equity / p.initial - 1 : null;
+  const tiles = [
+    ["Paper equity", money(p?.equity)],
+    ["Cash", money(p?.cash)],
+    ["Return since start", `<span class="${cls(ret)}">${pct(ret, 2)}</span>`],
+    ["Holdings", p ? p.holdings.length : "–"],
+    ["Last run", j ? `#${j.run.id} · ${j.run.as_of}` : "none"],
+  ];
+  document.getElementById("kpis").innerHTML = tiles.map(([l, v]) =>
+    `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+}
+
+function book(p) {
+  const h = p?.holdings || [];
+  const rows = h.map(x => `<tr><td>${x.ticker}</td><td class="n">${num(x.shares, 1)}</td><td class="n">${money(x.value)}</td><td class="n">${pct(x.weight)}</td></tr>`);
+  const cashW = p ? p.cash / p.equity : null;
+  rows.push(`<tr><td class="muted">cash</td><td></td><td class="n">${money(p?.cash)}</td><td class="n">${pct(cashW)}</td></tr>`);
+  document.getElementById("holdings").innerHTML = `<tr><th>Ticker</th><th class="n">Shares</th><th class="n">Value</th><th class="n">Weight</th></tr>` + rows.join("");
+  const palette = ["--s1", "--s2", "--s4", "--s5", "--s6", "--s7"].map(css);
+  const labels = [...h.map(x => x.ticker), "cash"];
+  const data = [...h.map(x => x.weight), cashW];
+  allocChart?.destroy();
+  allocChart = new Chart(document.getElementById("alloc"), {
+    type: "doughnut",
+    data: {labels, datasets: [{data, borderColor: css("--panel"), backgroundColor: labels.map((l, i) => l === "cash" ? css("--line") : palette[i % palette.length])}]},
+    options: {maintainAspectRatio: false, plugins: {legend: {position: "right"}, tooltip: {callbacks: {label: c => `${c.label} ${pct(c.raw)}`}}}},
+  });
+}
+
+function journal(j) {
+  if (!j) { document.getElementById("theses").innerHTML = `<p class="muted">No runs yet. Try <code>deskfund run</code>.</p>`; return; }
+  document.getElementById("runinfo").textContent = `run #${j.run.id} · as of ${j.run.as_of} · ${j.run.tickers.split(",").length} tickers · narrator: ${j.run.narrator || "rule-based only"}`;
+  document.getElementById("theses").innerHTML = j.theses.map(t => `
+    <div class="thesis"><b>${t.ticker}</b> <span class="${cls(t.score)}">${num(t.score)}</span> <span class="tag">${t.stance}</span>
+    <p>${esc(t.text.replace(/^\S+: /, ""))}</p>${t.narrative ? `<p class="llm">${esc(t.narrative)}</p>` : ""}</div>`).join("");
+  const rows = j.decisions.filter(d => d.agent === "pm" || d.agent === "risk").map(d =>
+    `<tr><td><span class="tag">${d.agent}</span></td><td>${esc(d.reasoning)}</td></tr>`);
+  document.getElementById("decisions").innerHTML = rows.join("");
+}
+
+function skills(s) {
+  skillRows = s?.outputs || [];
+  const tickers = [...new Set(skillRows.map(r => r.ticker))];
+  const sel = document.getElementById("tsel");
+  sel.innerHTML = tickers.map(t => `<option>${t}</option>`).join("");
+  sel.onchange = () => drawSkills(sel.value);
+  if (tickers.length) drawSkills(tickers[0]);
+}
+function drawSkills(t) {
+  const rows = skillRows.filter(r => r.ticker === t).map(r =>
+    `<tr><td><span class="tag">${r.grp}</span></td><td>${r.skill}</td><td class="n">${r.value == null ? "–" : Math.abs(r.value) > 1000 ? r.value.toExponential(2) : num(r.value, 3)}</td><td class="n ${cls(r.score)}">${r.score == null ? "–" : num(r.score)}</td><td>${esc(r.explanation)}</td></tr>`);
+  document.getElementById("skills").innerHTML = `<tr><th>Group</th><th>Skill</th><th class="n">Value</th><th class="n">Score</th><th>Explanation</th></tr>` + rows.join("");
+}
+
+function backtests(list) {
+  const sel = document.getElementById("btsel");
+  if (!list?.length) { document.getElementById("btnote").textContent = "No saved backtests. Try `deskfund backtest`."; return; }
+  sel.innerHTML = list.map((b, i) => `<option value="${i}">${b.label}</option>`).join("");
+  sel.onchange = () => drawBt(list[sel.value]);
+  drawBt(list[0]);
+}
+function drawBt(b) {
+  const e = b.equity_weekly;
+  const keys = Object.keys(b.metrics);
+  const colors = {agents_walk_forward: css("--s1"), agents_default: css("--s4"), equal_weight_universe: css("--s3")};
+  btChart?.destroy();
+  btChart = new Chart(document.getElementById("btchart"), {
+    type: "line",
+    data: {labels: e.dates, datasets: keys.map(k => ({label: k, data: e[k], borderColor: colors[k] || css("--s2"), borderWidth: k.startsWith("agents_walk") ? 2.2 : 1.4, pointRadius: 0, tension: 0}))},
+    options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {x: {ticks: {maxTicksLimit: 8}}, y: {type: "logarithmic", title: {display: true, text: "growth of $1 (log)"}}},
+      plugins: {legend: {position: "bottom"}}},
+  });
+  const cols = [["total_return", "Total", pct], ["cagr", "CAGR", pct], ["volatility", "Vol", pct], ["sharpe", "Sharpe", num], ["max_drawdown", "Max DD", pct], ["beta", "Beta", num], ["avg_exposure", "Exposure", x => pct(x, 0)], ["turnover", "Turnover/yr", x => num(x, 1) + "x"]];
+  document.getElementById("bttable").innerHTML = `<tr><th>Strategy</th>${cols.map(c => `<th class="n">${c[1]}</th>`).join("")}</tr>` +
+    keys.map(k => `<tr><td>${k}</td>${cols.map(([f, , fmt]) => `<td class="n">${fmt(b.metrics[k][f])}</td>`).join("")}</tr>`).join("");
+  document.getElementById("btnote").textContent = `${b.window.first_day} to ${b.window.last_day} · ${b.spec.tickers.join(", ")} · ${b.spec.cost_bps} bps costs · fills at next close · price and macro skills only (no point-in-time fundamentals). Source: ${b.data_source}.`;
+}
+
+(async () => {
+  const [p, j, s, b] = await Promise.all([get("/api/portfolio"), get("/api/journal"), get("/api/skills"), get("/api/backtests")]);
+  kpis(p, j); book(p); journal(j); skills(s); backtests(b);
+})();
+</script>
+</body>
+</html>
