@@ -138,7 +138,7 @@ def make_narrator(choice: str | None = None) -> Narrator | None:
     if choice in ("ollama", "auto") and (choice == "ollama" or ollama_up()):
         return Narrator("ollama", os.environ.get("OLLAMA_MODEL", "llama3.2:3b"))
     if choice in ("anthropic", "auto") and os.environ.get("ANTHROPIC_API_KEY"):
-        return Narrator("anthropic", os.environ.get("DESKFUND_ANTHROPIC_MODEL", "claude-haiku-4-5"))
+        return Narrator("anthropic", os.environ.get("DESKFUND_ANTHROPIC_MODEL", "claude-haiku-5-5"))
     if choice in ("openai", "auto") and os.environ.get("OPENAI_API_KEY"):
         return Narrator("openai", os.environ.get("DESKFUND_OPENAI_MODEL", "gpt-4o-mini"))
     if choice != "auto":
