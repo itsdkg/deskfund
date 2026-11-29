@@ -95,9 +95,10 @@ from deskfund.data import YahooProvider
 from deskfund.skills import MarketData, run_skill
 
 p = YahooProvider()
-md = MarketData("MSFT", prices=p.prices(["MSFT"], "2023-01-01")["MSFT"],
-                fundamentals=p.fundamentals("MSFT"), meta=p.meta("MSFT"))
-print(run_skill("altman_z", md).explanation)        # e.g. "Altman Z 8.79 (safe zone)"
+md = MarketData(
+    "MSFT", prices=p.prices(["MSFT"], "2023-01-01")["MSFT"], fundamentals=p.fundamentals("MSFT"), meta=p.meta("MSFT")
+)
+print(run_skill("altman_z", md).explanation)  # e.g. "Altman Z 8.79 (safe zone)"
 ```
 
 `deskfund skills --json` prints every skill as a JSON tool schema, ready for LLM tool use.
